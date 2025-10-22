@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Guess the Number — VKstar17 Arcade</title>
+<link rel="icon" href="data:,VK" />
+<style>
+    :root {
+        --bg1: #07070b;
+        --bg2: #06020f;
+        --glass: rgba(255,255,255,0.04);
+        --card: rgba(255,255,255,0.03);
+        --accent-a: #7afcff;
+        --accent-b: #9b5cff;
+        --accent-c: #ffd56b;
+        --glow: 0 6px 30px rgba(122,252,255,0.06), 0 0 40px rgba(155,92,255,0.08);
+        --glass-border: rgba(255,255,255,0.06);
+        --glass-blur: 10px;
+        --card-radius: 14px;
+        --page-pad: 28px;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        background: radial-gradient(1200px 600px at 10% 10%, rgba(155,92,255,0.06), transparent 6%),
+                                radial-gradient(800px 500px at 90% 80%, rgba(122,252,255,0.04), transparent 8%),
+                                linear-gradient(180deg,var(--bg1),var(--bg2));
+        color: #e6eef8;
+        padding: var(--page-pad);
+        overflow-y: auto;
+    }
+
+    .aurora {
+        position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        background: conic-gradient(from 120deg at 10% 20%, rgba(122,252,255,0.03), rgba(155,92,255,0.03), rgba(255,213,107,0.02));
+        mix-blend-mode: screen; opacity: 0.9; animation: drift 14s linear infinite;
+        filter: blur(36px) contrast(1.05) saturate(1.1);
+    }
+    @keyframes drift {
+        0% { transform: rotate(0); }
+        50% { transform: rotate(2deg) translateY(-40px); }
+        100% { transform: rotate(0); }
+    }
+
+    .particles { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.7; }
+    .particles i { position: absolute; border-radius: 999px; filter: blur(6px); mix-blend-mode: screen; opacity: .85; animation: float linear infinite; }
+    .p1 { width: 260px; height: 260px; left: 6%; top: 10%; background: linear-gradient(135deg,var(--accent-a),transparent); animation-duration: 22s; }
+    .p2 { width: 160px; height: 160px; right: 8%; top: 22%; background: linear-gradient(135deg,var(--accent-b),transparent); animation-duration: 18s; }
+    .p3 { width: 110px; height: 110px; left: 44%; bottom: 14%; background: linear-gradient(135deg,var(--accent-c),transparent); animation-duration: 26s; }
+    @keyframes float {
+        0% { transform: translateY(0) rotate(0); }
+        50% { transform: translateY(-24px) rotate(6deg); }
+        100% { transform: translateY(0) rotate(0); }
+    }
+
+    /* Navbar */
+    .nav {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 1200px;
+        margin: 10px auto 24px;
+    }
+
+    .logo { display: flex; gap: 12px; align-items: center; }
+    .logo .mark {
+        width: 48px; height: 48px; border-radius: 12px;
+        background: linear-gradient(135deg,var(--accent-a),var(--accent-b));
+        box-shadow: 0 6px 30px rgba(122,252,255,0.12), inset 0 -6px 24px rgba(255,255,255,0.02);
+        display: grid; place-items: center; font-weight: 700; color: #031018; font-family: monospace; font-size: 18px;
+    }
+    .logo h1 { font-size: 18px; }
+    .nav-links { display: flex; gap: 12px; align-items: center; }
+
+    .btn {
+        background: linear-gradient(90deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+        border: 1px solid var(--glass-border);
+        padding: 10px 14px;
+        border-radius: 10px;
+        backdrop-filter: blur(var(--glass-blur));
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        color: inherit;
+        transition: transform .22s ease, box-shadow .22s ease;
+        text-decoration: none;
+    }
+    .btn:hover { transform: translateY(-6px); box-shadow: var(--glow); }
+
+    /* Hamburger toggle (default hidden on desktop) */
+    .menu-toggle {
+        display: none;
+    }
+
+    /* Mobile view */
+    @media (max-width: 900px) {
+        .nav {
+            padding: 0 12px; /* prevent content touching edges on small screens */
+            align-items: center;
+        }
+
+        /* hide desktop links and show a centered dropdown when opened */
+        .nav-links {
+            display: none;
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 720px;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(10, 4, 20, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            z-index: 1002; /* above aurora/particles */
+            box-shadow: var(--glow);
+        }
+        .nav-links .btn { width: 100%; justify-content: center; }
+
+        /* show nav links when menu is opened */
+        .nav.nav-open .nav-links { display: flex; }
+
+        /* hamburger button */
+        .menu-toggle {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 36px;
+            height: 22px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            z-index: 1003;
+            padding: 2px;
+        }
+        .menu-toggle .bar {
+            height: 3px;
+            width: 100%;
+            background: aqua;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+            display: block;
+        }
+
+        /* X animation when open */
+        .nav.nav-open .menu-toggle .bar:nth-child(1) {
+            transform: translateY(9.5px) rotate(45deg);
+        }
+        .nav.nav-open .menu-toggle .bar:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0);
+        }
+        .nav.nav-open .menu-toggle .bar:nth-child(3) {
+            transform: translateY(-9.5px) rotate(-45deg);
+        }
+    }
+           
+        .menu-toggle .bar {
+            height: 3px;
+            width: 100%;
+            background: var(--accent-a);
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        /* X animation */
+        .nav.nav-open .menu-toggle .bar:nth-child(1) {
+            transform: translateY(9.5px) rotate(45deg);
+        }
+        .nav.nav-open .menu-toggle .bar:nth-child(2) {
+            opacity: 0;
+        }
+        .nav.nav-open .menu-toggle .bar:nth-child(3) {
+            transform: translateY(-9.5px) rotate(-45deg);
+        }
+    
+
+    /* Game area */
+    .game-area {
+        position: relative;
+        z-index: 5;
+        max-width: 600px;
+        margin: 60px auto;
+        text-align: center;
+        background: linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        backdrop-filter: blur(var(--glass-blur));
+        padding: 40px 30px;
+        box-shadow: var(--glow);
+    }
+    .game-area h2 { font-size: 28px; margin-bottom: 14px; color: var(--accent-a); }
+    .game-area p { margin-bottom: 24px; opacity: 0.85; font-size: 15px; }
+
+    input[type="number"] {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: #fff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 16px;
+        width: 140px;
+        text-align: center;
+    }
+
+    button {
+        margin-top: 16px;
+        padding: 12px 20px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(90deg,var(--accent-a),var(--accent-b));
+        color: #021018;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform .18s ease;
+    }
+    button:hover { transform: translateY(-4px); }
+    .result { margin-top: 22px; font-size: 18px; min-height: 30px; }
+    .attempts { margin-top: 10px; font-size: 14px; color: #bcdfff; opacity: .7; }
+    .reset { margin-top: 20px; background: linear-gradient(90deg,var(--accent-c),var(--accent-b)); }
+
+    footer {
+        max-width: 1200px;
+        margin: 0 auto;
+        text-align: center;
+        color: #bcdfff;
+        opacity: .7;
+        padding: 40px 8px 80px;
+        font-size: 13px;
+        z-index: 4;
+        position: relative;
+    }
+
+    .cursor {
+        position: fixed;
+        width: 22px; height: 22px;
+        border-radius: 999px;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%,-50%) scale(1);
+        transition: transform .12s linear, background-color .12s linear;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255,255,255,0.12);
+        backdrop-filter: blur(2px);
+        mix-blend-mode: screen;
+    }
+    .cursor.big { transform: translate(-50%,-50%) scale(1.8); width: 48px; height: 48px; }
+    .cursor .dot {
+        width: 6px; height: 6px; border-radius: 999px;
+        background: linear-gradient(90deg,var(--accent-a),var(--accent-b));
+        box-shadow: 0 6px 20px rgba(155,92,255,0.2);
+    }
+
+    @media (hover:none), (pointer:coarse) { .cursor { display: none; } }
+    /* --- Futuristic Loader Overlay --- */
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(10,10,15,0.9), rgba(3,3,6,0.98));
+  backdrop-filter: blur(20px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  overflow: hidden;
+}
+
+.loader-overlay.active {
+  display: flex;
+  animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Loader Spinner (glowing ring) */
+.loader-ring {
+  width: 90px;
+  height: 90px;
+  border: 5px solid transparent;
+  border-top: 5px solid var(--accent-a);
+  border-right: 5px solid var(--accent-b);
+  border-radius: 50%;
+  animation: spin 1s linear infinite, glowPulse 1.8s ease-in-out infinite alternate;
+  box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b);
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes glowPulse {
+  0% { box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b); }
+  100% { box-shadow: 0 0 35px var(--accent-b), 0 0 70px var(--accent-a); }
+}
+
+</style>
+</head>
+<body>
+    <div class="aurora"></div>
+    <div class="particles"><i class="p1"></i><i class="p2"></i><i class="p3"></i></div>
+
+    <div class="nav">
+        <div class="logo">
+            <div class="mark">VK17</div>
+            <div>
+                <h1>VKstar17 Arcade</h1>
+                <div class="muted">Play • Create • Flex</div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="index.html" class="btn">Home</a>
+            <a href="index.html#gamesList" class="btn">Games</a>
+            <a href="about.html" class="btn">About</a>
+        </div>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+            <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </button>
+    </div>
+
+    <main>
+        <section class="game-area">
+            <h2>🎯 Guess the Number</h2>
+            <p>I’m thinking of a number between <strong>1</strong> and <strong>100</strong>.  
+            Can you crack it in the fewest tries possible?</p>
+
+            <input type="number" id="guessInput" placeholder="Enter guess" min="1" max="100" />
+            <br>
+            <button id="submitGuess">Guess!</button>
+            <div class="result" id="resultText"></div>
+            <div class="attempts" id="attemptsText">Attempts: 0</div>
+            <button class="reset" id="resetBtn" style="display:none;">🔁 Restart Game</button>
+        </section>
+
+        <footer>Made with ⚡ by VK — build, polish, repeat.</footer>
+    </main>
+
+    <div class="cursor" id="cursor"><div class="dot"></div></div>
+<!-- Futuristic Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-ring"></div>
+</div>
+
+<script>
+    // --- Cursor ---
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+        cursor.style.left = e.clientX + 'px';
+        cursor.style.top = e.clientY + 'px';
+    });
+    ['button','.btn','.logo .mark'].forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+            el.addEventListener('mouseenter',()=>cursor.classList.add('big'));
+            el.addEventListener('mouseleave',()=>cursor.classList.remove('big'));
+        });
+    });
+
+    // --- Mobile Nav Toggle ---
+    const menuToggle = document.getElementById('menu-toggle');
+    const nav = document.querySelector('.nav');
+    menuToggle.addEventListener('click', () => {
+        nav.classList.toggle('nav-open');
+        const expanded = nav.classList.contains('nav-open');
+        menuToggle.setAttribute('aria-expanded', expanded);
+    });
+
+    // --- Guess the Number Logic ---
+    let secret = Math.floor(Math.random()*100)+1;
+    let attempts = 0;
+    const guessInput = document.getElementById('guessInput');
+    const resultText = document.getElementById('resultText');
+    const attemptsText = document.getElementById('attemptsText');
+    const resetBtn = document.getElementById('resetBtn');
+
+    document.getElementById('submitGuess').addEventListener('click', () => {
+        const guess = Number(guessInput.value);
+        if (!guess || guess < 1 || guess > 100) {
+            resultText.textContent = 'Enter a number between 1 and 100.';
+            return;
+        }
+        attempts++;
+        if (guess === secret) {
+            resultText.textContent = `🔥 You got it! The number was ${secret}.`;
+            resultText.style.color = 'var(--accent-c)';
+            resetBtn.style.display = 'inline-block';
+            guessInput.disabled = true;
+        } else if (guess < secret) {
+            resultText.textContent = 'Too low! Try higher ⬆️';
+            resultText.style.color = 'var(--accent-a)';
+        } else {
+            resultText.textContent = 'Too high! Go lower ⬇️';
+            resultText.style.color = 'var(--accent-b)';
+        }
+        attemptsText.textContent = `Attempts: ${attempts}`;
+        guessInput.value = '';
+        guessInput.focus();
+    });
+
+    resetBtn.addEventListener('click', () => {
+        secret = Math.floor(Math.random()*100)+1;
+        attempts = 0;
+        resultText.textContent = '';
+        attemptsText.textContent = 'Attempts: 0';
+        resetBtn.style.display = 'none';
+        guessInput.disabled = false;
+        guessInput.value = '';
+        guessInput.focus();
+    });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.aurora, .particles i').forEach(n => n.style.animation = 'none');
+    }
+    // === Page Loader on Link Click ===
+const loader = document.getElementById('loader');
+document.querySelectorAll('a[href]').forEach(link => {
+  // Ignore anchors that link to same-page hashes
+  link.addEventListener('click', e => {
+    const target = link.getAttribute('href');
+    if (target && !target.startsWith('#') && !link.target && !target.startsWith('mailto')) {
+      e.preventDefault();
+      loader.classList.add('active');
+      setTimeout(() => {
+        window.location.href = target;
+      }, 1600); // 1.6 seconds delay for effect
+    }
+  });
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Click Speed Test — VKstar17 Arcade</title>
+<link rel="icon" href="data:,VK" />
+<style>
+    :root {
+        --bg1: #07070b;
+        --bg2: #06020f;
+        --glass: rgba(255,255,255,0.04);
+        --accent-a: #7afcff; /* cyan */
+        --accent-b: #9b5cff; /* magenta */
+        --accent-c: #ffd56b; /* gold */
+        --glow: 0 6px 30px rgba(122,252,255,0.06), 0 0 40px rgba(155,92,255,0.08);
+        --glass-border: rgba(255,255,255,0.06);
+        --glass-blur: 10px;
+        --card-radius: 14px;
+        --page-pad: 28px;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    /* Basic Reset & Body Style */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+        background: radial-gradient(1200px 600px at 10% 10%, rgba(155,92,255,0.06), transparent 6%),
+                    radial-gradient(800px 500px at 90% 80%, rgba(122,252,255,0.04), transparent 8%),
+                    linear-gradient(180deg, var(--bg1), var(--bg2));
+        color: #e6eef8;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    /* --- NAVIGATION STYLES --- */
+    .nav {
+        position: relative; z-index: 10; display:flex; gap:16px; align-items:center; justify-content:space-between; width:100%; max-width:1200px; margin: 0 auto; padding: var(--page-pad); padding-bottom: 0;
+    }
+    .logo { display:flex; gap:12px; align-items:center; text-decoration: none; color: inherit; }
+    .logo .mark{
+        width:48px;height:48px;border-radius:12px; background: linear-gradient(135deg,var(--accent-a),var(--accent-b)); box-shadow: 0 6px 30px rgba(122,252,255,0.12), inset 0 -6px 24px rgba(255,255,255,0.02); display:grid;place-items:center;font-weight:700;color:#031018; font-family:monospace;font-size:18px;
+    }
+    .logo h1{font-size:18px;letter-spacing:0.4px}
+    .muted{opacity:.8;font-size:13px}
+    .nav-links {display:flex;gap:12px;align-items:center}
+    .btn {
+        background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid var(--glass-border); padding:10px 14px;border-radius:10px;backdrop-filter: blur(var(--glass-blur)); cursor:pointer;font-weight:600;font-size:14px;color:inherit; transition: transform .22s ease, box-shadow .22s ease; text-decoration: none;
+    }
+    .btn:hover { transform: translateY(-6px); box-shadow: var(--glow) }
+    .menu-toggle { display: none; }
+    
+    /* Main area to center the game */
+    main {
+        flex-grow: 1; display: flex; justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: var(--page-pad);
+    }
+    
+    /* --- GAME STYLES --- */
+    .game-container {
+        display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 500px; padding: 24px;
+        background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--card-radius); backdrop-filter: blur(var(--glass-blur));
+    }
+    .game-container h1 { font-size: 28px; text-shadow: 0 0 15px var(--accent-a); }
+    
+    .results-bar {
+        display: flex; justify-content: space-around; background: rgba(0,0,0,0.2); padding: 16px; border-radius: 10px;
+    }
+    .result-box {
+        display: flex; flex-direction: column; gap: 4px; font-size: 14px; opacity: 0.8;
+    }
+    .result-box .value {
+        font-size: 24px; font-weight: 700; color: var(--accent-c); opacity: 1;
+    }
+    
+    #click-area {
+        width: 100%; min-height: 250px; border-radius: 12px; cursor: pointer; user-select: none; /* Prevents text selection */
+        display: grid; place-items: center; font-size: 32px; font-weight: 800;
+        background: linear-gradient(135deg, rgba(122,252,255,0.1), rgba(155,92,255,0.1));
+        border: 1px solid var(--glass-border);
+        transition: transform 0.1s ease, box-shadow 0.2s ease;
+    }
+    #click-area:hover { box-shadow: var(--glow); }
+    #click-area:active { transform: scale(0.98); background: linear-gradient(135deg, rgba(122,252,255,0.2), rgba(155,92,255,0.2)); }
+    #click-area.disabled { cursor: not-allowed; opacity: 0.7; }
+    
+    #reset-btn {
+        background: linear-gradient(90deg,var(--accent-a),var(--accent-b)); color: #021018; font-weight: 800;
+        cursor: pointer; border: none; box-shadow: 0 14px 40px rgba(155,92,255,0.12); padding: 14px 24px;
+        border-radius: 12px; font-size: 16px; transition: transform .18s ease; display: none; /* Initially hidden */
+    }
+    
+    /* --- RESPONSIVE STYLES --- */
+    @media (max-width: 768px) {
+        :root { --page-pad: 20px; }
+        .menu-toggle { display: flex; flex-direction: column; gap: 5px; width: 30px; height: 30px; background: transparent; border: none; cursor: pointer; z-index: 100; }
+        .menu-toggle .bar { width: 100%; height: 3px; background: var(--accent-a); border-radius: 3px; transition: all 0.3s ease; }
+        .nav-links { display: none; position: absolute; top: 70px; left: var(--page-pad); right: var(--page-pad); flex-direction: column; background: rgba(10, 2, 20, 0.8); backdrop-filter: blur(10px); padding: 20px; border-radius: 14px; border: 1px solid var(--glass-border); }
+        .nav.nav-open .nav-links { display: flex; }
+        .nav.nav-open .menu-toggle .bar:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+        .nav.nav-open .menu-toggle .bar:nth-child(2) { opacity: 0; }
+        .nav.nav-open .menu-toggle .bar:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+    }
+    /* --- Futuristic Loader Overlay --- */
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(10,10,15,0.9), rgba(3,3,6,0.98));
+  backdrop-filter: blur(20px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  overflow: hidden;
+}
+
+.loader-overlay.active {
+  display: flex;
+  animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Loader Spinner (glowing ring) */
+.loader-ring {
+  width: 90px;
+  height: 90px;
+  border: 5px solid transparent;
+  border-top: 5px solid var(--accent-a);
+  border-right: 5px solid var(--accent-b);
+  border-radius: 50%;
+  animation: spin 1s linear infinite, glowPulse 1.8s ease-in-out infinite alternate;
+  box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b);
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes glowPulse {
+  0% { box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b); }
+  100% { box-shadow: 0 0 35px var(--accent-b), 0 0 70px var(--accent-a); }
+}
+
+</style>
+</head>
+<body>
+
+<div class="nav" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="logo">
+        <div class="mark">VK17</div>
+        <div><h1>VKstar17 Arcade</h1><div class="muted">Play • Create • Flex</div></div>
+    </a>
+    <div class="nav-links">
+        <a href="index.html" class="btn">Home</a>
+        <a href="index.html#gamesList" class="btn">Games</a>
+        <a href="about.html" class="btn">About</a>
+    </div>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+    </button>
+</div>
+
+<main>
+    <div class="game-container">
+        <h1>Click Speed Test</h1>
+        <div class="results-bar">
+            <div class="result-box">TIME<span class="value" id="time-display">5.00</span></div>
+            <div class="result-box">CLICKS<span class="value" id="clicks-display">0</span></div>
+            <div class="result-box">CPS<span class="value" id="cps-display">0.00</span></div>
+        </div>
+        <div id="click-area">Click to Start</div>
+        <button id="reset-btn">Test Again</button>
+    </div>
+</main>
+<!-- Futuristic Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-ring"></div>
+</div>
+
+<script>
+    // --- Navigation Toggle ---
+    const menuToggle = document.getElementById('menu-toggle');
+    const nav = document.querySelector('.nav');
+    if (menuToggle) {
+        menuToggle.addEventListener('click', () => {
+            nav.classList.toggle('nav-open');
+            const isExpanded = nav.classList.contains('nav-open');
+            menuToggle.setAttribute('aria-expanded', isExpanded);
+        });
+    }
+
+    // --- GAME SCRIPT ---
+    const clickArea = document.getElementById('click-area');
+    const timeDisplay = document.getElementById('time-display');
+    const clicksDisplay = document.getElementById('clicks-display');
+    const cpsDisplay = document.getElementById('cps-display');
+    const resetBtn = document.getElementById('reset-btn');
+
+    // --- Game Settings & State ---
+    const TEST_DURATION = 5; // Test duration in seconds. Change this value freely!
+    let clicks = 0;
+    let startTime = null;
+    let timerId = null;
+    let testInProgress = false;
+    
+    // --- Game Logic ---
+    function handleClick() {
+        if (!testInProgress) {
+            startTest();
+        }
+        clicks++;
+        clicksDisplay.textContent = clicks;
+    }
+
+    function startTest() {
+        testInProgress = true;
+        startTime = Date.now();
+        clickArea.textContent = 'Click!';
+        timerId = setInterval(updateTimer, 10); // Update timer every 10ms for smooth display
+    }
+
+    function updateTimer() {
+        const elapsed = (Date.now() - startTime) / 1000;
+        const timeLeft = Math.max(0, TEST_DURATION - elapsed);
+        timeDisplay.textContent = timeLeft.toFixed(2);
+
+        if (timeLeft <= 0) {
+            endTest();
+        }
+    }
+
+    function endTest() {
+        clearInterval(timerId);
+        testInProgress = false;
+        clickArea.textContent = "Time's Up!";
+        clickArea.classList.add('disabled');
+        clickArea.removeEventListener('click', handleClick);
+        
+        const finalCPS = (clicks / TEST_DURATION).toFixed(2);
+        cpsDisplay.textContent = finalCPS;
+
+        resetBtn.style.display = 'block';
+    }
+    
+    function resetTest() {
+        clicks = 0;
+        startTime = null;
+        testInProgress = false;
+        clearInterval(timerId);
+
+        timeDisplay.textContent = TEST_DURATION.toFixed(2);
+        clicksDisplay.textContent = '0';
+        cpsDisplay.textContent = '0.00';
+        
+        clickArea.textContent = 'Click to Start';
+        clickArea.classList.remove('disabled');
+        clickArea.addEventListener('click', handleClick);
+        
+        resetBtn.style.display = 'none';
+    }
+
+    // --- Initial Setup ---
+    clickArea.addEventListener('click', handleClick);
+    resetBtn.addEventListener('click', resetTest);
+    
+    // Set initial time display
+    timeDisplay.textContent = TEST_DURATION.toFixed(2);
+    // === Page Loader on Link Click ===
+const loader = document.getElementById('loader');
+document.querySelectorAll('a[href]').forEach(link => {
+  // Ignore anchors that link to same-page hashes
+  link.addEventListener('click', e => {
+    const target = link.getAttribute('href');
+    if (target && !target.startsWith('#') && !link.target && !target.startsWith('mailto')) {
+      e.preventDefault();
+      loader.classList.add('active');
+      setTimeout(() => {
+        window.location.href = target;
+      }, 1600); // 1.6 seconds delay for effect
+    }
+  });
+});
+
+</script>
+</body>
+</html>

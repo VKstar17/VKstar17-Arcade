@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — VKstar17 Arcade</title>
+<link rel="icon" href="data:,XO" />
+<style>
+  :root{
+    --bg1: #07070b;
+    --bg2: #06020f;
+    --glass: rgba(255,255,255,0.04);
+    --accent-a: #7afcff; /* Cyan for X */
+    --accent-b: #9b5cff; /* Magenta for O */
+    --accent-c: #ffd56b; /* Gold for UI elements */
+    --glow-x: 0 0 20px rgba(122,252,255,0.5);
+    --glow-o: 0 0 20px rgba(155,92,255,0.5);
+    --glow: 0 6px 30px rgba(122,252,255,0.06), 0 0 40px rgba(155,92,255,0.08);
+    --glass-border: rgba(255,255,255,0.06);
+    --glass-blur: 10px;
+    --card-radius: 14px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  /* Reset & Base Body */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;}
+  body{
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(155,92,255,0.06), transparent 6%),
+                radial-gradient(800px 500px at 90% 80%, rgba(122,252,255,0.04), transparent 8%),
+                linear-gradient(180deg,var(--bg1),var(--bg2));
+    color: #e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px;
+    overflow-x: hidden;
+  }
+
+  /* Animated Aurora (from theme) */
+  .aurora {
+    position: fixed; inset: 0; pointer-events: none; z-index: -2;
+    background: conic-gradient(from 120deg at 10% 20%, rgba(122,252,255,0.03), rgba(155,92,255,0.03), rgba(255,213,107,0.02));
+    mix-blend-mode: screen; opacity: 0.9; animation: drift 14s linear infinite;
+    filter: blur(36px) contrast(1.05) saturate(1.1);
+  }
+  @keyframes drift {
+    0%{transform:rotate(0deg) translateY(0)}
+    50%{transform:rotate(2deg) translateY(-40px)}
+    100%{transform:rotate(0deg) translateY(0)}
+  }
+
+  /* Navigation Bar Styles */
+  .nav {
+    width:100%; max-width:1200px; display:flex; justify-content:space-between;
+    align-items:center; position: relative; z-index: 10;
+  }
+  .logo { display:flex; gap:12px; align-items:center; }
+  .logo .mark{
+    width:48px;height:48px;border-radius:12px;
+    background: linear-gradient(135deg,var(--accent-a),var(--accent-b));
+    box-shadow: 0 6px 30px rgba(122,252,255,0.12), inset 0 -6px 24px rgba(255,255,255,0.02);
+    display:grid;place-items:center;font-weight:700;color:#031018;
+    font-family:monospace;font-size:18px;
+  }
+  .logo h1{font-size:18px;letter-spacing:0.4px; color: #e6eef8; text-shadow: none;}
+  .muted{opacity:.8;font-size:13px}
+  .nav-links {display:flex;gap:12px;align-items:center}
+  .menu-toggle { display: none; }
+  .nav-btn {
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid var(--glass-border);
+    padding:10px 14px;border-radius:10px;backdrop-filter: blur(var(--glass-blur));
+    cursor:pointer;font-weight:600;font-size:14px;color:inherit; text-decoration: none;
+    transition: transform .22s ease, box-shadow .22s ease;
+  }
+  .nav-btn:hover { transform: translateY(-6px); box-shadow: var(--glow) }
+
+  /* Universal Glass Container Style */
+  .glass-container {
+    text-align: center;
+    padding: 30px;
+    border-radius: var(--card-radius);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 40px;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  /* Specific Containers */
+  .game-container { display: none; } /* Hidden by default */
+  .mode-selection h2 { margin-bottom: 10px; }
+
+  h1 { font-size: 32px; letter-spacing: 1px; color: var(--accent-a); text-shadow: var(--glow-x); }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 10px;
+    align-self: center;
+  }
+  .cell {
+    width: 100px; height: 100px; border-radius: 10px; border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.02); cursor: pointer; display: flex;
+    justify-content: center; align-items: center; font-size: 4rem;
+    font-weight: bold; transition: background-color 0.2s ease;
+  }
+  .cell:hover { background: rgba(255,255,255,0.05); }
+  .cell.x { color: var(--accent-a); text-shadow: var(--glow-x); }
+  .cell.o { color: var(--accent-b); text-shadow: var(--glow-o); }
+
+  #status-display { font-size: 1.2rem; min-height: 2rem; }
+  .button-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 20px; border-radius: 10px; border: none;
+    font-weight: 800; cursor: pointer; font-size: 1rem;
+  }
+  .primary {
+    background: linear-gradient(90deg, var(--accent-a), var(--accent-c));
+    color: #021018; box-shadow: 0 12px 36px rgba(255,213,107,0.08);
+  }
+   .ghost {
+    background: transparent; border: 1px solid var(--glass-border); color: #e6eef8;
+  }
+
+  /* Responsive Adjustments */
+  @media (max-width: 768px) {
+    /* Mobile Navigation */
+    .menu-toggle { display: flex; flex-direction: column; gap: 5px; width: 30px; height: 30px; background: transparent; border: none; cursor: pointer; z-index: 100; }
+    .menu-toggle .bar { width: 100%; height: 3px; background: var(--accent-a); border-radius: 3px; transition: all 0.3s ease; }
+    .nav-links { display: none; position: absolute; top: 60px; left: 0; width: 100%; flex-direction: column; background: rgba(10, 2, 20, 0.8); backdrop-filter: blur(10px); padding: 20px; border-radius: 14px; border: 1px solid var(--glass-border); }
+    .nav.nav-open .nav-links { display: flex; }
+    .nav.nav-open .menu-toggle .bar:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+    .nav.nav-open .menu-toggle .bar:nth-child(2) { opacity: 0; }
+    .nav.nav-open .menu-toggle .bar:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+  }
+  @media (max-width: 480px) {
+    body { padding: 16px; }
+    .glass-container { margin-top: 30px; padding: 20px; }
+    .board { grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px); }
+    .cell { width: 80px; height: 80px; font-size: 3rem; }
+    h1 { font-size: 24px; }
+  }
+  /* --- Futuristic Loader Overlay --- */
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(10,10,15,0.9), rgba(3,3,6,0.98));
+  backdrop-filter: blur(20px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  overflow: hidden;
+}
+
+.loader-overlay.active {
+  display: flex;
+  animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Loader Spinner (glowing ring) */
+.loader-ring {
+  width: 90px;
+  height: 90px;
+  border: 5px solid transparent;
+  border-top: 5px solid var(--accent-a);
+  border-right: 5px solid var(--accent-b);
+  border-radius: 50%;
+  animation: spin 1s linear infinite, glowPulse 1.8s ease-in-out infinite alternate;
+  box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b);
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes glowPulse {
+  0% { box-shadow: 0 0 20px var(--accent-a), 0 0 40px var(--accent-b); }
+  100% { box-shadow: 0 0 35px var(--accent-b), 0 0 70px var(--accent-a); }
+}
+
+</style>
+</head>
+<body>
+  <div class="aurora"></div>
+
+  <nav class="nav" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="logo" style="text-decoration: none; color: inherit;">
+      <div class="mark">VK17</div>
+      <div>
+        <h1>VKstar17 Arcade</h1>
+        <div class="muted">Play • Create • Flex</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-btn">Home</a>
+      <a href="index.html#gamesList" class="nav-btn">Games</a>
+      <a href="about.html" class="nav-btn">About</a>
+    </div>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+        <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+    </button>
+  </nav>
+
+  <section class="glass-container mode-selection" id="mode-selection">
+    <h1>Tic Tac Toe</h1>
+    <h2>Choose Your Mode</h2>
+    <div class="button-row">
+        <button class="btn primary" id="friend-mode-btn">Play with a Friend</button>
+        <button class="btn ghost" id="computer-mode-btn">Play the Computer</button>
+    </div>
+  </section>
+
+  <main class="glass-container game-container" id="game-container">
+    <h1 id="game-title">Tic Tac Toe</h1>
+    <div id="status-display"></div>
+    <div class="board" id="board">
+      <div class="cell" data-cell-index="0"></div><div class="cell" data-cell-index="1"></div><div class="cell" data-cell-index="2"></div>
+      <div class="cell" data-cell-index="3"></div><div class="cell" data-cell-index="4"></div><div class="cell" data-cell-index="5"></div>
+      <div class="cell" data-cell-index="6"></div><div class="cell" data-cell-index="7"></div><div class="cell" data-cell-index="8"></div>
+    </div>
+    <div class="button-row">
+      <button class="btn primary" id="restart-btn">Restart Game</button>
+      <button class="btn ghost" id="change-mode-btn">Change Mode</button>
+    </div>
+  </main>
+<!-- Futuristic Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-ring"></div>
+</div>
+
+<script>
+  // --- UI Elements ---
+  const statusDisplay = document.getElementById('status-display');
+  const board = document.getElementById('board');
+  const restartBtn = document.getElementById('restart-btn');
+  const cells = document.querySelectorAll('.cell');
+  const modeSelection = document.getElementById('mode-selection');
+  const gameContainer = document.getElementById('game-container');
+  const friendModeBtn = document.getElementById('friend-mode-btn');
+  const computerModeBtn = document.getElementById('computer-mode-btn');
+  const changeModeBtn = document.getElementById('change-mode-btn');
+  const gameTitle = document.getElementById('game-title');
+
+  // --- Game State ---
+  let gameActive = false;
+  let currentPlayer = "X";
+  let gameState = ["", "", "", "", "", "", "", "", ""];
+  let gameMode = ""; // 'friend' or 'computer'
+
+  const winningConditions = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6]
+  ];
+
+  const winningMessage = () => `Player ${currentPlayer} has won! 🎉`;
+  const drawMessage = () => `Game ended in a draw! 🤝`;
+  const currentPlayerTurn = () => `Player ${currentPlayer}'s turn`;
+
+  // --- Game Flow Functions ---
+  function startGame(mode) {
+    gameMode = mode;
+    gameActive = true;
+    modeSelection.style.display = 'none';
+    gameContainer.style.display = 'flex';
+    gameTitle.textContent = mode === 'friend' ? 'Tic Tac Toe (Friend)' : 'Tic Tac Toe (CPU)';
+    handleRestartGame();
+  }
+
+  function handleCellPlayed(clickedCell, clickedCellIndex) {
+    gameState[clickedCellIndex] = currentPlayer;
+    clickedCell.innerHTML = currentPlayer;
+    clickedCell.classList.add(currentPlayer.toLowerCase());
+  }
+
+  function handlePlayerChange() {
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusDisplay.innerHTML = currentPlayerTurn();
+
+    // If it's the computer's turn, trigger its move
+    if (gameMode === 'computer' && currentPlayer === 'O' && gameActive) {
+      statusDisplay.innerHTML = "Computer is thinking...";
+      setTimeout(computerMove, 700); // Add a small delay for realism
+    }
+  }
+
+  function handleResultValidation() {
+    let roundWon = false;
+    for (let i = 0; i < winningConditions.length; i++) {
+        const winCondition = winningConditions[i];
+        let a = gameState[winCondition[0]];
+        let b = gameState[winCondition[1]];
+        let c = gameState[winCondition[2]];
+        if (a === '' || b === '' || c === '') continue;
+        if (a === b && b === c) {
+            roundWon = true;
+            break;
+        }
+    }
+
+    if (roundWon) {
+        statusDisplay.innerHTML = winningMessage();
+        gameActive = false;
+        return;
+    }
+
+    if (!gameState.includes("")) {
+        statusDisplay.innerHTML = drawMessage();
+        gameActive = false;
+        return;
+    }
+
+    handlePlayerChange();
+  }
+
+  function handleCellClick(clickedCellEvent) {
+    const clickedCell = clickedCellEvent.target;
+    const clickedCellIndex = parseInt(clickedCell.getAttribute('data-cell-index'));
+
+    if (gameState[clickedCellIndex] !== "" || !gameActive) return;
+    // Prevent player from clicking during computer's turn
+    if (gameMode === 'computer' && currentPlayer === 'O') return;
+
+    handleCellPlayed(clickedCell, clickedCellIndex);
+    handleResultValidation();
+  }
+
+  function handleRestartGame() {
+    gameActive = true;
+    currentPlayer = "X";
+    gameState = ["", "", "", "", "", "", "", "", ""];
+    statusDisplay.innerHTML = currentPlayerTurn();
+    cells.forEach(cell => {
+      cell.innerHTML = "";
+      cell.classList.remove('x', 'o');
+    });
+  }
+
+  // --- Computer AI Logic ---
+  function computerMove() {
+      // 1. Check if computer can win
+      let winningMove = findBestMoveForPlayer('O');
+      if (winningMove !== null) {
+          makeComputerMove(winningMove);
+          return;
+      }
+      
+      // 2. Check if player is about to win and block them
+      let blockingMove = findBestMoveForPlayer('X');
+      if (blockingMove !== null) {
+          makeComputerMove(blockingMove);
+          return;
+      }
+      
+      // 3. Take the center if available
+      if (gameState[4] === "") {
+          makeComputerMove(4);
+          return;
+      }
+
+      // 4. Play a random move from available spots
+      let availableCells = [];
+      gameState.forEach((cell, index) => {
+          if (cell === "") availableCells.push(index);
+      });
+      const randomMove = availableCells[Math.floor(Math.random() * availableCells.length)];
+      makeComputerMove(randomMove);
+  }
+
+  function findBestMoveForPlayer(player) {
+      for (const condition of winningConditions) {
+          const [a, b, c] = condition.map(index => gameState[index]);
+          if (a === player && b === player && c === '') return condition[2];
+          if (a === player && c === player && b === '') return condition[1];
+          if (b === player && c === player && a === '') return condition[0];
+      }
+      return null;
+  }
+  
+  function makeComputerMove(index) {
+      if (gameState[index] === "" && gameActive) {
+          const cell = document.querySelector(`.cell[data-cell-index='${index}']`);
+          handleCellPlayed(cell, index);
+          handleResultValidation();
+      }
+  }
+
+
+  // --- Event Listeners ---
+  friendModeBtn.addEventListener('click', () => startGame('friend'));
+  computerModeBtn.addEventListener('click', () => startGame('computer'));
+  changeModeBtn.addEventListener('click', () => {
+      gameContainer.style.display = 'none';
+      modeSelection.style.display = 'flex';
+  });
+  cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+  restartBtn.addEventListener('click', handleRestartGame);
+  
+  // --- Mobile Navigation Toggle ---
+  const menuToggle = document.getElementById('menu-toggle');
+  const nav = document.querySelector('.nav');
+  menuToggle.addEventListener('click', () => {
+    nav.classList.toggle('nav-open');
+    menuToggle.setAttribute('aria-expanded', nav.classList.contains('nav-open'));
+  });
+  // === Page Loader on Link Click ===
+const loader = document.getElementById('loader');
+document.querySelectorAll('a[href]').forEach(link => {
+  // Ignore anchors that link to same-page hashes
+  link.addEventListener('click', e => {
+    const target = link.getAttribute('href');
+    if (target && !target.startsWith('#') && !link.target && !target.startsWith('mailto')) {
+      e.preventDefault();
+      loader.classList.add('active');
+      setTimeout(() => {
+        window.location.href = target;
+      }, 1600); // 1.6 seconds delay for effect
+    }
+  });
+});
+
+</script>
+</body>
+</html>
